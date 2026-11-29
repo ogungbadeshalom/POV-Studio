@@ -1,0 +1,51 @@
+# Automatic fork sync: merge saiedpod-bot/Stickman-Studio into this fork nightly.
+# Clean merges auto-land; conflicts open an issue (never force-pushed over).
+name: Sync fork from upstream
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'main'
+          fetch-depth: 0
+      - name: Add upstream
+        run: |
+          git remote add upstream https://github.com/saiedpod-bot/Stickman-Studio.git || true
+          git fetch upstream main
+      - name: Merge upstream
+        run: |
+          if git merge --no-edit upstream/main --ff-only 2>/dev/null; then
+            echo "fast-forwarded"
+          elif git merge --no-edit upstream/main; then
+            echo "merged"
+          else
+            git merge --abort
+            echo "conflict=true" >> "$GITHUB_ENV"
+          fi
+      - name: Push
+        if: env.conflict != 'true'
+        run: git push origin main
+      - name: Open conflict issue
+        if: env.conflict == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data } = await github.rest.search.issuesAndPullRequests({
+              q: 'repo:' + context.repo.owner + '/' + context.repo.repo + ' in:title "upstream sync conflict" state:open'
+            });
+            if (data.total_count === 0) {
+              await github.rest.issues.create({
+                owner: context.repo.owner, repo: context.repo.repo,
+                title: 'upstream sync conflict - needs manual merge',
+                body: 'saiedpod-bot/Stickman-Studio could not be merged automatically. Fix: git fetch upstream && git merge upstream/main, resolve, push.'
+              });
+            }
