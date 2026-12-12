@@ -25,12 +25,12 @@ jobs:
       - name: Add upstream
         run: |
           git remote add upstream https://github.com/saiedpod-bot/Stickman-Studio.git || true
-          git fetch upstream 
+          git fetch upstream main
       - name: Merge upstream
         run: |
-          if git merge --no-edit upstream/ --ff-only 2>/dev/null; then
+          if git merge --no-edit upstream/main --ff-only 2>/dev/null; then
             echo "fast-forwarded"
-          elif git merge --no-edit upstream/; then
+          elif git merge --no-edit upstream/main; then
             echo "merged"
           else
             OTHER_CONFLICTS=
@@ -55,6 +55,6 @@ jobs:
                 title: 'upstream sync conflict - needs manual merge',
                 body: 'saiedpod-bot/Stickman-Studio could not be merged automatically.'
                   + (process.env.REAL_CONFLICTS ? '\n\nConflicting files: ' + process.env.REAL_CONFLICTS : '')
-                  + '\n\nFix: git fetch upstream && git merge upstream/, resolve, push.'
+                  + '\n\nFix: git fetch upstream && git merge upstream/main, resolve, push.'
               });
             }
