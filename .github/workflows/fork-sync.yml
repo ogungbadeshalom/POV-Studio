@@ -34,7 +34,10 @@ jobs:
           # push them, so reverting is required for the run to succeed).
           if git merge --no-commit --no-ff upstream/main 2>/dev/null; then
             git checkout -- .github/workflows 2>/dev/null || true
-            git commit --no-edit --no-verify
+            # Nothing-to-commit happens when upstream's only drift since our
+            # last sync was workflow files (reverted above) — that's a clean
+            # no-op, NOT an error.
+            git commit --no-edit --no-verify 2>/dev/null || echo "no-op (nothing to commit)"
             echo "merged"
           else
             git merge --abort 2>/dev/null || true
